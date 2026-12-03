@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: g09-f4-observer
+  namespace: enterprise-g09
+spec:
+  restartPolicy: Never
+  containers:
+    - name: storage-observer
+      image: mysql:8.0
+      command: [sh, -ec, "test -w /exercise && echo 'Storage available' && sleep 1800"]
+      volumeMounts:
+        - {name: exercise, mountPath: /exercise}
+  volumes:
+    - name: exercise
+      persistentVolumeClaim: {claimName: g09-f4-pvc}

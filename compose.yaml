@@ -1,0 +1,64 @@
+name: t53-g09
+services:
+  frontend:
+    image: g09-web:v1
+    build: ./frontend
+    environment:
+      BACKEND_UPSTREAM: backend:8080
+    ports:
+      - "${FRONTEND_PORT:-18090}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    networks: [training]
+  backend:
+    image: g09-api:v1
+    build: ./backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-ctts_g09}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_USER: "${MYSQL_USER:-training}"
+      DB_PASSWORD: "${MYSQL_PASSWORD:?set MYSQL_PASSWORD}"
+      JWT_KEY: "${JWT_KEY:?set JWT_KEY}"
+      DEMO_PASSWORD: "${DEMO_PASSWORD:-}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/ready"]
+      interval: 8s
+      timeout: 3s
+      retries: 12
+      start_period: 25s
+    networks: [training]
+  mysql:
+    image: mysql:8.0
+    command: ["--skip-log-bin", "--innodb-redo-log-capacity=33554432", "--innodb-buffer-pool-size=67108864"]
+    environment:
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-ctts_g09}"
+      MYSQL_USER: "${MYSQL_USER:-training}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?set MYSQL_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=tcp -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -Nse 'SELECT COUNT(*) FROM users' >/dev/null 2>&1
+      interval: 6s
+      timeout: 4s
+      retries: 16
+      start_period: 25s
+    networks: [training]
+networks:
+  training:
+    driver: bridge
+volumes:
+  mysql-data:

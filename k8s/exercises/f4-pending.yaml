@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: g09-f4-pvc
+  namespace: enterprise-g09
+spec:
+  storageClassName: g09-f4-manual
+  volumeName: g09-f4-pv
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 128Mi}

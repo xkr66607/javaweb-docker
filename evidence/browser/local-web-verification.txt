@@ -1,0 +1,3 @@
+Rendered Login: ['登录 ']
+Passed: sign-in, catalog, claim, submit, return, resubmit, score, archive, statistics and API docs.
+Persistent UI claim path: /claims/14
