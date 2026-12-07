@@ -7,5 +7,4 @@ spec:
   accessModes: [ReadWriteOnce]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: g09-f4-manual
-  claimRef: {namespace: enterprise-g09, name: g09-f4-pvc}
   hostPath: {path: /var/lib/t53-g09/f4, type: DirectoryOrCreate}

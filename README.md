@@ -51,6 +51,6 @@ npm run build
 
 - [课程设计报告（Word）](deliverables/G09-校园实训任务管理平台-课程设计报告.docx)
 - [双课程答辩 PPT](deliverables/G09-校园实训任务管理平台-答辩.pptx)
-- [Java Web 实测演示视频](deliverables/G09-Java-Web-实测演示.mp4)
+- [双课程实操演示视频（正式提交）](deliverables/G09-校园实训任务管理平台-双课程实操演示.mp4)
 
-报告和 PPT 同时覆盖 Java Web 与 Docker。Compose 启动已验证，数据卷重建、Kubernetes 部署、发布回滚、HPA 和 F4 演练的实测记录待补。
+报告和 PPT 同时覆盖 Java Web 与 Docker。报告与 PPT 制作于虚拟机演练前。12 月 7 日补录的实操结果见[终端记录](evidence/vm/recording.txt)。
