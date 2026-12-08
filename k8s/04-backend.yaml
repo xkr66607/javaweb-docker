@@ -20,6 +20,10 @@ spec:
             - secretRef: {name: g09-backend-secret}
           ports:
             - {name: http, containerPort: 8080}
+          startupProbe:
+            httpGet: {path: /api/health, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 36
           readinessProbe:
             httpGet: {path: /api/ready, port: http}
             periodSeconds: 4
