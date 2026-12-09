@@ -1,56 +1,22 @@
-# G09 · 校园实训任务管理平台
+# G09 · T53 校园实训任务管理平台（JavaWeb + Docker）
 
-T53，供 Java Web 后端开发技术和 Docker 云容器与管理技术期末考查。教师发布班级任务，学生领取并提交成果，教师评审后归档。系统保留退回重交的历史版本，标记逾期提交，按任务统计提交率和平均分。
+贵州大学 软件工程 2403 班 第 09 组，项目编号 T53。
 
-## 虚拟机快速启动
+| 目录 | 课程 | 内容 |
+| --- | --- | --- |
+| `软工2403-第09组-T53-javaweb期末综合项目` | Java Web 后端开发技术 | 后端源码、数据库脚本、接口文档与测试集合、业务流程实录、课程设计报告、PPT 与演示视频 |
+| `软工2403-第09组-T53-docker期末综合项目` | Docker 云容器与管理技术 | 多阶段镜像、Compose 编排、Kubernetes 清单、HPA、发布回滚与故障演练证据、课程设计报告、PPT 与演示视频 |
 
-需要 Docker Engine 与 Docker Compose。首次启动使用空的 MySQL 数据卷。数据库初始化脚本按文件名以 schema、seed 的顺序执行。
+## 组员与分工
 
-```bash
-cp .env.example .env
-chmod 600 .env
-# 填写 MYSQL_PASSWORD、MYSQL_ROOT_PASSWORD、DEMO_PASSWORD
-# 用 openssl rand -base64 48 生成 JWT_KEY
-docker compose config --quiet
-docker compose up -d --build --wait
-docker compose ps
-```
+| 组员 | 学号 | 负责内容 |
+| --- | --- | --- |
+| 谢开然 | 2400770063 | 任务与班级管理（TaskService、DirectoryService、Controllers 中任务与班级接口）、前端页面与 Compose 联调 |
+| 杨文才 | 2400770039 | 状态流转与并发控制（WorkflowService、Mappers、ClaimQueries.xml）、后端镜像、K8s 存储与后端工作负载、发布回滚与 HPA |
+| 邓谢方 | 2400770075 | 认证鉴权与异常（Security、Api、ApiErrors）、统计接口、K8s 配置与访问清单、压测脚本、证据与文档整理 |
 
-打开虚拟机的 18090 端口。默认入口为 `http://<虚拟机地址>:18090`。Knife4j 入口是 `/doc.html`，原始 OpenAPI 文档位于 `/v3/api-docs`。
+## 提交说明
 
-模拟账号为 `admin`、`teacher01`、`teacher02`、`student01` 至 `student10`。首次启动时，后端使用 `DEMO_PASSWORD` 给空密码的种子账号生成 BCrypt 散列。已有账号保留原散列，修改环境变量只会影响刚初始化的种子账号。学生也可自行注册，由管理员分配班级。
-
-## 本地构建
-
-后端使用 Java 21 和 Maven。准备 MySQL 8 的 `ctts_g09` 空库并依次执行 `database/schema.sql`、`database/seed.sql`。设置 `DB_URL`、`DB_USER`、`DB_PASSWORD`、`JWT_KEY`；使用模拟账号时同时设置 `DEMO_PASSWORD`。
-
-```bash
-cd backend
-mvn package
-java -jar target/training-api-1.0.0.jar
-```
-
-前端使用 Node 22。独立开发时通过 Vite 代理连接本机 8080 后端，可用 `VITE_PROXY_TARGET` 覆盖目标。
-
-```bash
-cd frontend
-npm ci
-npm run dev
-npm run build
-```
-
-## Kubernetes 与验收
-
-- [需求与状态流程](docs/requirements.md)、[ER 图与数据表](docs/database-design.md)
-- [操作手册](docs/runbook.md)、[验收与答辩入口](docs/business-flow-record.md)
-- [接口文档](docs/api-doc)、[Postman 测试集合](docs/api-test)
-- [部署与演练记录](docs/operation-record.md)、[F4 故障工单](docs/incident-record.md)
-- [人员贡献](docs/contribution-table.md)、[AI 使用说明](docs/ai-usage-statement.md)
-
-## 双课程提交材料
-
-- [课程设计报告（Word）](deliverables/G09-校园实训任务管理平台-课程设计报告.docx)
-- [双课程答辩 PPT](deliverables/G09-校园实训任务管理平台-答辩.pptx)
-- [双课程实操演示视频（正式提交）](deliverables/G09-校园实训任务管理平台-双课程实操演示.mp4)
-
-报告和 PPT 各一份，都覆盖 Java Web 与 Docker。视频先演示学生提交、教师退回、再次提交和归档，再进入 Ubuntu 虚拟机演示 Compose 和 Kubernetes。播放器支持按章节跳转。两次演练的日期与结果见[操作记录](docs/operation-record.md)。
+- 两个目录均可独立运行：JavaWeb 目录按 README 导入数据库后 `mvn package` 启动；Docker 目录按 README 构建镜像并 `docker compose up -d`。
+- 全部数据为模拟数据，仓库内不含真实个人信息、真实口令或密钥；Secret 只提交示例文件。
+- 以 tag `v1.0-final` 冻结，答辩时不临时替换。
