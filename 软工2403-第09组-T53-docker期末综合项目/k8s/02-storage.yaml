@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: g09-mysql-pv
+spec:
+  capacity:
+    storage: 1Gi
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: enterprise-g09
+    name: g09-mysql-pvc
+  hostPath:
+    path: /var/lib/t53-g09/mysql
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: g09-mysql-pvc
+  namespace: enterprise-g09
+spec:
+  storageClassName: ""
+  volumeName: g09-mysql-pv
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
