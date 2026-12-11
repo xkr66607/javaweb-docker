@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: g09-config
+  namespace: enterprise-g09
+data:
+  MYSQL_DATABASE: ctts_g09
+  MYSQL_USER: training
+  DB_USER: training
+  DB_URL: "jdbc:mysql://g09-mysql.enterprise-g09.svc.cluster.local:3306/ctts_g09?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"

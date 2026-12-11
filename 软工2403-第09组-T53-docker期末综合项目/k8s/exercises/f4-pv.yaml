@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: g09-f4-pv
+spec:
+  capacity: {storage: 64Mi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: g09-f4-manual
+  hostPath: {path: /var/lib/t53-g09/f4, type: DirectoryOrCreate}
