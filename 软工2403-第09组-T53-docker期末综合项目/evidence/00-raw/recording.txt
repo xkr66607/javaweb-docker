@@ -1,0 +1,235 @@
+镜像分阶段构建
+$ grep -E '^FROM|^COPY --from|^USER' backend/Dockerfile frontend/Dockerfile; docker image ls --filter reference='g09-*' --format '{{.Repository}}:{{.Tag}}   {{.Size}}'
+backend/Dockerfile:FROM maven:3.9-eclipse-temurin-21 AS build
+backend/Dockerfile:FROM eclipse-temurin:21-jre-alpine
+backend/Dockerfile:COPY --from=build --chown=training:training /src/target/training-api-1.0.0.jar /app/api.jar
+backend/Dockerfile:USER training
+frontend/Dockerfile:FROM node:22-alpine AS build
+frontend/Dockerfile:FROM nginx:1.28-alpine
+frontend/Dockerfile:COPY --from=build /src/dist /usr/share/nginx/html
+g09-api:v2   443MB
+g09-api:v1   369MB
+g09-web:v1   94.5MB
+
+应用部署清单
+$ kubectl apply -f k8s/00-namespace.yaml -f k8s/01-configmap.yaml -f k8s/02-storage.yaml -f k8s/03-mysql.yaml -f k8s/05-frontend.yaml; kubectl get endpointslices -o custom-columns=SERVICE:.metadata.labels.kubernetes\.io/service-name,PORT:.ports[0].port,READY:.endpoints[0].conditions.ready
+namespace/enterprise-g09 unchanged
+configmap/g09-config unchanged
+persistentvolume/g09-mysql-pv configured
+persistentvolumeclaim/g09-mysql-pvc unchanged
+deployment.apps/g09-mysql unchanged
+service/g09-mysql unchanged
+deployment.apps/g09-frontend unchanged
+service/g09-frontend unchanged
+SERVICE   PORT   READY
+<none>    8080   true
+<none>    80     true
+<none>    3306   true
+
+应用日志与就绪检查
+$ kubectl logs deploy/g09-backend --tail=4; kubectl exec deploy/g09-backend -- wget -qO- http://127.0.0.1:8080/api/health
+Found 3 pods, using pod/g09-backend-7856d9fd4f-78ws6
+2026-12-07T12:58:29.706Z  WARN 1 --- [t53-training-api] [           main] o.s.core.events.SpringDocAppInitializer  : SpringDoc /swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'
+2026-12-07T12:58:30.421Z  INFO 1 --- [t53-training-api] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-07T12:58:30.421Z  INFO 1 --- [t53-training-api] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-07T12:58:30.422Z  INFO 1 --- [t53-training-api] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+{"code":"OK","message":"成功","data":{"status":"UP","version":"v2"}}
+
+Compose 启动三层服务
+$ docker compose up -d --wait && docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+ Container t53-g09-frontend-1 Running
+ Container t53-g09-backend-1 Running
+ Container t53-g09-mysql-1 Running
+ Container t53-g09-mysql-1 Waiting
+ Container t53-g09-mysql-1 Healthy
+ Container t53-g09-backend-1 Waiting
+ Container t53-g09-backend-1 Healthy
+ Container t53-g09-mysql-1 Waiting
+ Container t53-g09-frontend-1 Waiting
+ Container t53-g09-backend-1 Waiting
+ Container t53-g09-mysql-1 Healthy
+ Container t53-g09-frontend-1 Healthy
+ Container t53-g09-backend-1 Healthy
+SERVICE    STATUS
+backend    Up 5 minutes (healthy)
+frontend   Up 5 minutes (healthy)
+mysql      Up 5 minutes (healthy)
+
+验证业务接口
+$ python3 scripts/verify_api.py http://127.0.0.1:18090
+验证时间 2026-12-07T20:58:18+08:00
+入口 http://127.0.0.1:18090
+健康与就绪 {'status': 'UP', 'version': 'v1'}
+通过 登录、学生注册、管理员加入班级和未登录拦截
+通过 并发领取 201/409、水平及角色越权 403、非法流转 409、条件分页和关联查询
+通过 退回重交后评分归档，领取单 11 保留 2 版成果、2 次评审、8 条流转日志
+通过 逾期提交和筛选，领取单 13
+通过 统计提交率 100%，重交未重复计数，平均分 93
+测试标识 b3396eaa，任务 13，全部断言通过
+
+记录重建前的数据
+$ docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -e "SELECT id,RIGHT(title,8) AS test_id FROM training_tasks WHERE id=13"'
+id	test_id
+13	b3396eaa
+
+保留卷并重建 MySQL
+$ docker compose up -d --no-deps --force-recreate --wait mysql && docker volume ls --filter name=t53-g09_mysql-data
+ Container t53-g09-mysql-1 Recreate
+ Container t53-g09-mysql-1 Recreated
+ Container t53-g09-mysql-1 Starting
+ Container t53-g09-mysql-1 Started
+ Container t53-g09-mysql-1 Waiting
+ Container t53-g09-mysql-1 Healthy
+DRIVER    VOLUME NAME
+local     t53-g09_mysql-data
+
+核对重建后的任务编号
+$ docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -e "SELECT id,RIGHT(title,8) AS test_id FROM training_tasks WHERE id=13"'
+id	test_id
+13	b3396eaa
+
+核对服务与就绪端点
+$ kubectl get svc; kubectl get endpointslices -o custom-columns=ENDPOINT:.metadata.name,PORT:.ports[0].port,READY:.endpoints[0].conditions.ready
+NAME           TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+g09-backend    ClusterIP   10.100.105.87    <none>        8080/TCP   6m35s
+g09-frontend   ClusterIP   10.104.245.219   <none>        80/TCP     6m35s
+g09-mysql      ClusterIP   10.99.237.1      <none>        3306/TCP   6m35s
+ENDPOINT             PORT   READY
+g09-backend-fm256    8080   true
+g09-frontend-6g7wm   80     true
+g09-mysql-kp9z9      3306   true
+
+观察扩容中的副本
+$ kubectl get hpa; kubectl get deploy g09-backend; kubectl get pod -l app=g09-backend
+NAME          REFERENCE                TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+g09-backend   Deployment/g09-backend   cpu: 743%/60%   2         4         4          113s
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+g09-backend   4/4     4            4           6m35s
+NAME                           READY   STATUS    RESTARTS   AGE
+g09-backend-7856d9fd4f-78ws6   1/1     Running   0          3m39s
+g09-backend-7856d9fd4f-hsgv8   1/1     Running   0          39s
+g09-backend-7856d9fd4f-j47sp   1/1     Running   0          39s
+g09-backend-7856d9fd4f-rs5px   1/1     Running   0          3m25s
+
+通过 Ingress 访问应用
+$ kubectl apply -f k8s/06-ingress.yaml && kubectl get ingress && curl -fsS -H 'Host: g09.course.local' http://192.168.58.2/api/ready
+ingress.networking.k8s.io/g09-ingress unchanged
+NAME          CLASS   HOSTS              ADDRESS   PORTS   AGE
+g09-ingress   nginx   g09.course.local             80      15s
+{"code":"OK","message":"成功","data":{"version":"v2","status":"UP"}}
+
+检查集群部署与持久卷
+$ kubectl get deploy,svc,pvc
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/g09-backend    2/2     2            2           2m57s
+deployment.apps/g09-frontend   1/1     1            1           2m57s
+deployment.apps/g09-mysql      1/1     1            1           2m57s
+
+NAME                   TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/g09-backend    ClusterIP   10.100.105.87    <none>        8080/TCP   2m57s
+service/g09-frontend   ClusterIP   10.104.245.219   <none>        80/TCP     2m57s
+service/g09-mysql      ClusterIP   10.99.237.1      <none>        3306/TCP   2m57s
+
+NAME                                  STATUS   VOLUME         CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/g09-mysql-pvc   Bound    g09-mysql-pv   1Gi        RWO                           <unset>                 2m57s
+
+滚动更新 v1 到 v2
+$ kubectl set image deploy/g09-backend backend=g09-api:v2 && kubectl rollout status deploy/g09-backend --timeout=150s
+deployment.apps/g09-backend image updated
+Waiting for deployment "g09-backend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "g09-backend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "g09-backend" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "g09-backend" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "g09-backend" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "g09-backend" rollout to finish: 1 old replicas are pending termination...
+deployment "g09-backend" successfully rolled out
+
+核验发布版本
+$ kubectl exec deploy/g09-backend -- wget -qO- http://127.0.0.1:8080/api/ready
+{"code":"OK","message":"成功","data":{"status":"UP","version":"v2"}}
+
+观察异常发布
+$ kubectl set image deploy/g09-backend backend=g09-api:missing-demo && kubectl rollout status deploy/g09-backend --timeout=18s; kubectl get pods -l app=g09-backend
+deployment.apps/g09-backend image updated
+Waiting for deployment "g09-backend" rollout to finish: 1 out of 2 new replicas have been updated...
+error: timed out waiting for the condition
+NAME                           READY   STATUS              RESTARTS   AGE
+g09-backend-7856d9fd4f-78ws6   1/1     Running             0          47s
+g09-backend-7856d9fd4f-rs5px   1/1     Running             0          33s
+g09-backend-978db8dfc-ssrn9    0/1     ContainerCreating   0          18s
+
+回滚并复核版本
+$ kubectl rollout undo deploy/g09-backend && kubectl rollout status deploy/g09-backend --timeout=100s && kubectl exec deploy/g09-backend -- wget -qO- http://127.0.0.1:8080/api/ready
+Warning: resource deployments/g09-backend was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/g09-backend rolled back
+deployment "g09-backend" successfully rolled out
+{"code":"OK","message":"成功","data":{"status":"UP","version":"v2"}}
+
+手动扩容再恢复
+$ kubectl scale deploy/g09-backend --replicas=3 && kubectl rollout status deploy/g09-backend --timeout=120s && kubectl get deploy g09-backend && kubectl scale deploy/g09-backend --replicas=2
+deployment.apps/g09-backend scaled
+Waiting for deployment "g09-backend" rollout to finish: 2 of 3 updated replicas are available...
+deployment "g09-backend" successfully rolled out
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+g09-backend   3/3     3            3           3m59s
+deployment.apps/g09-backend scaled
+
+部署本组存储故障
+$ kubectl apply -f k8s/exercises/f4-pv.yaml -f k8s/exercises/f4-pending.yaml -f k8s/exercises/f4-observer.yaml
+persistentvolume/g09-f4-pv created
+persistentvolumeclaim/g09-f4-pvc created
+pod/g09-f4-observer created
+
+定位 F4 容量不匹配
+$ kubectl get pv g09-f4-pv; kubectl get pvc g09-f4-pvc; kubectl describe pvc g09-f4-pvc | tail -5
+NAME        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM   STORAGECLASS    VOLUMEATTRIBUTESCLASS   REASON   AGE
+g09-f4-pv   64Mi       RWO            Retain           Available           g09-f4-manual   <unset>                          0s
+NAME         STATUS    VOLUME      CAPACITY   ACCESS MODES   STORAGECLASS    VOLUMEATTRIBUTESCLASS   AGE
+g09-f4-pvc   Pending   g09-f4-pv   0                         g09-f4-manual   <unset>                 0s
+Used By:       g09-f4-observer
+Events:
+  Type     Reason          Age   From                         Message
+  ----     ------          ----  ----                         -------
+  Warning  VolumeMismatch  0s    persistentvolume-controller  Cannot bind to requested volume "g09-f4-pv": requested PV is too small
+
+修正申请容量并恢复挂载
+$ kubectl delete pod g09-f4-observer --wait=false && kubectl delete pvc g09-f4-pvc --timeout=60s && kubectl apply -f k8s/exercises/f4-fixed.yaml -f k8s/exercises/f4-observer.yaml && kubectl wait --for=condition=Ready pod/g09-f4-observer --timeout=100s
+pod "g09-f4-observer" deleted from enterprise-g09 namespace
+persistentvolumeclaim "g09-f4-pvc" deleted from enterprise-g09 namespace
+persistentvolumeclaim/g09-f4-pvc created
+pod/g09-f4-observer created
+pod/g09-f4-observer condition met
+
+确认卷绑定并实际读写
+$ kubectl get pvc g09-f4-pvc; kubectl exec g09-f4-observer -- sh -c 'echo G09-storage-ok > /exercise/check && cat /exercise/check'
+NAME         STATUS   VOLUME      CAPACITY   ACCESS MODES   STORAGECLASS    VOLUMEATTRIBUTESCLASS   AGE
+g09-f4-pvc   Bound    g09-f4-pv   64Mi       RWO            g09-f4-manual   <unset>                 1s
+G09-storage-ok
+
+启用 CPU 自动扩容
+$ kubectl apply -f k8s/07-hpa.yaml && kubectl top pod -l app=g09-backend && kubectl get hpa
+horizontalpodautoscaler.autoscaling/g09-backend unchanged
+NAME                           CPU(cores)   MEMORY(bytes)
+g09-backend-7856d9fd4f-78ws6   4m           165Mi
+g09-backend-7856d9fd4f-rs5px   4m           163Mi
+NAME          REFERENCE                TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+g09-backend   Deployment/g09-backend   cpu: 5%/60%   2         4         2          58s
+
+向本组 Ingress 发送业务流量
+$ python3 scripts/hpa_load.py http://192.168.58.2 --seconds 100 --workers 8
+HTTP outcomes {200: 32181}
+
+核对 HPA 的实际扩容事件
+$ kubectl get hpa; kubectl describe hpa g09-backend | tail -8; kubectl get deploy g09-backend
+NAME          REFERENCE                TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+g09-backend   Deployment/g09-backend   cpu: 582%/60%   2         4         4          2m40s
+  ScalingLimited  True    TooManyReplicas   the desired replica count is more than the maximum replica count
+  ScaledToZero    False   NotScaledToZero   the HPA controller did not scale the workload to zero
+Events:
+  Type     Reason                        Age                    From                       Message
+  ----     ------                        ----                   ----                       -------
+  Warning  FailedGetResourceMetric       2m10s (x3 over 2m40s)  horizontal-pod-autoscaler  failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+  Warning  FailedComputeMetricsReplicas  2m10s (x3 over 2m40s)  horizontal-pod-autoscaler  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+  Normal   SuccessfulRescale             85s                    horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+g09-backend   4/4     4            4           7m22s
