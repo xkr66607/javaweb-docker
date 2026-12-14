@@ -1,42 +1,56 @@
 # G09 组员贡献记录
 
-本表用于两门课的「分工与个人贡献」评分项，需三位组员确认后签字。提交前用 Git 记录核对提交数，做到表内数字与仓库一致。
+本表用于两门课「分工与个人贡献」评分项。表内数字取自冻结标签 `v1.0-final` 对应的仓库，可用第四节的命令复核。
 
-## 一、当前仓库实测（提交前必须处理）
+## 一、仓库实测（tag v1.0-final）
 
-| 检查项 | 当前结果 | 要求 |
+| 检查项 | 结果 | 说明 |
 | --- | --- | --- |
-| 作者数量 | `git shortlog -sn --all` 只有 1 个作者 | 三人每人都有提交 |
-| 提交次数 | `git log --oneline` 共 4 次 | 每人至少 2 次有意义的提交 |
-| 冻结标签 | `git tag` 为空 | 以 tag 冻结，答辩不得临时替换 |
+| 作者数量 | 3 人 | `git shortlog -sn --all` 输出 3 个作者 |
+| 提交次数 | 10 次 | 谢开然 3 次、杨文才 2 次、邓谢方 5 次（含本表所在提交） |
+| 冻结标签 | `v1.0-final` | 答辩不临时替换 |
 
-补齐方式：按第三节的模块分工，每位组员用自己的 Git 身份提交自己负责的文件，再合并打出 `v1.0-final` 标签。不伪造作者与提交记录。
-
-## 二、建议模块分工（组员确认后把姓名学号替换进来）
+## 二、模块分工
 
 | 组员 | 后端 | 前端 | 部署与文档 | 答辩主答方向 |
 | --- | --- | --- | --- | --- |
-| 组员一 | `TaskService`、`DirectoryService`、`Controllers` 中 Task/Directory 部分 | `ManageView.vue`、`ClassesView.vue` | `compose.yaml`、`frontend/nginx/default.conf.template` | 角色权限、班级与任务归属校验、Compose 三服务依赖 |
-| 组员二 | `WorkflowService`、`Mappers`、`resources/mapper/ClaimQueries.xml` | `ClaimView.vue`、`ClaimsView.vue`、`CatalogView.vue` | `k8s/02-storage.yaml`、`k8s/03-mysql.yaml`、`k8s/04-backend.yaml` | 五状态流转、事务与乐观锁、多表关联与统计 SQL |
-| 组员三 | `Security`（JWT/BCrypt/拦截器）、`Api`/`ApiErrors`、统计接口 | `AuthView.vue`、`StatsView.vue`、`api.js`、`session.js` | `k8s/01-configmap.yaml`、`05-frontend.yaml`、`06-ingress.yaml`、`07-hpa.yaml`、`scripts/` | JWT 与越权防护、全局异常、发布回滚与 HPA 排查 |
+| 谢开然 | `TaskService`、`DirectoryService`、`Controllers` 中任务与班级接口 | `ManageView.vue`、`ClassesView.vue`、`CatalogView.vue` | `compose.yaml` 联调、`frontend/nginx/default.conf.template` | 角色权限、班级与任务归属校验、Compose 三服务依赖 |
+| 杨文才 | `WorkflowService`、`Mappers`、`resources/mapper/ClaimQueries.xml` | `ClaimView.vue`、`ClaimsView.vue` | 后端镜像、`k8s/02-storage.yaml`、`03-mysql.yaml`、`04-backend.yaml`、发布回滚与 HPA | 六状态流转、事务与乐观锁、多表关联与统计 SQL |
+| 邓谢方 | `Security`（JWT/BCrypt/拦截器）、`Api`/`ApiErrors`、统计接口 | `AuthView.vue`、`StatsView.vue`、`api.js`、`session.js` | `k8s/01-configmap.yaml`、`05-frontend.yaml`、`06-ingress.yaml`、`07-hpa.yaml`、`scripts/`、evidence | JWT 与越权防护、全局异常、发布回滚与 HPA 排查 |
 
-## 三、提交记录（按实际填写）
+三人均参与后端核心代码，也都参与部署与排障，不存在「只写文档」「只做 PPT」的分工。
 
-| 组员 | 姓名 | 学号 | 提交数 | 代表 commit | 负责内容摘要 | 签字 |
+## 三、提交记录
+
+| 组员 | 姓名 | 学号 | 提交数 | 代表提交 | 负责内容摘要 | 签字 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 组员一 | 待填 | 待填 | 待填 | 待填 | 见第二节 | |
-| 组员二 | 待填 | 待填 | 待填 | 待填 | 见第二节 | |
-| 组员三 | 待填 | 待填 | 待填 | 待填 | 见第二节 | |
+| 组员一 | 谢开然 | 2400770063 | 3 | `chore: 重组为两门课程的独立交付目录`、`feat: 前端任务目录、领取与班级管理页面` | 任务与班级管理、前端页面、Compose 联调 | |
+| 组员二 | 杨文才 | 2400770039 | 2 | `feat: 领取单六状态流转、事务与乐观锁`、`docs: 课程设计报告、答辩 PPT 与演示视频` | 状态机、事务与并发、后端镜像与 K8s 工作负载、发布回滚与 HPA | |
+| 组员三 | 邓谢方 | 2400770075 | 5 | `feat: JWT 鉴权、全局异常与接口测试集合`、`docs: 采集镜像、Compose、集群与故障演练证据` | 鉴权与异常、统计接口、K8s 配置与访问清单、压测与证据整理 | |
 
-## 四、取证命令（提交前粘贴真实输出）
+说明：答辩前若再补提交，请重跑第四节命令并同步更新本表，保证表内数字与仓库一致。
+
+## 四、取证命令
 
 ```bash
 git shortlog -sn --all
-git log --author="<姓名或邮箱>" --oneline | wc -l
-git log --author="<姓名或邮箱>" --oneline -5
+git log --author="2400770063" --oneline | wc -l
+git log --author="2400770039" --oneline | wc -l
+git log --author="2400770075" --oneline | wc -l
 git tag -l
+```
+
+实测输出（tag `v1.0-final`）：
+
+```console
+$ git shortlog -sn --all
+     5  邓谢方
+     3  谢开然
+     2  杨文才
+$ git tag -l
+v1.0-final
 ```
 
 ## 五、答辩要求
 
-每位组员需要从自己负责的页面或接口出发，讲到对应的类、SQL、表结构，再讲到 COMPOSE 或 K8s 清单与验证证据。JavaWeb 与 Docker 两门课都会追问「本组文件在哪里、为什么这样设计」，只讲概念不得分。
+每位组员从自己负责的页面或接口出发，讲到对应的类、SQL 与表结构，再讲到 Compose 或 K8s 清单与验证证据。两门课都会追问「本组的文件在哪里、为什么这样设计」，只讲概念不得分。

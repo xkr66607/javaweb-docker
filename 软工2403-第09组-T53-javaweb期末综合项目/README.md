@@ -42,7 +42,7 @@ docs/
   business-flow-record.md  主流程、异常流程与统计的实测数据与结论
   contribution-table.md    三人分工与提交数
   ai-usage-statement.md    AI 工具使用说明
-evidence/browser/      页面与 Knife4j 实测截图
+docs/evidence/browser/  页面与 Knife4j 实测截图
 01-G09-JavaWeb-答辩-v2.pptx      答辩 PPT
 03-G09-JavaWeb-答辩演示.mp4      答辩演示视频
 课程设计报告-JavaWeb.docx         课程设计报告（按已发模板）

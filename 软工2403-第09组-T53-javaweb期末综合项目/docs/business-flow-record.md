@@ -16,5 +16,5 @@
 
 - [API 实测记录](api-test/local-api-verification.txt)保留验收任务与领取单标识。
 - [测试集合](api-test/T53-G09.postman_collection.json)与 [Newman 实测记录](api-test/local-postman-verification.txt)可用于复现。
-- [浏览器归档截图](../evidence/browser/local-end-to-end/04-archived.png)、[统计截图](../evidence/browser/local-end-to-end/05-statistics.png)和 [浏览器实测记录](../evidence/browser/local-web-verification.txt)记录实操结果。
-- [OpenAPI 导出](api-doc/openapi.json)与 [Knife4j 实测截图](../evidence/browser/06-knife4j-local.png)用于接口说明。
+- [浏览器归档截图](evidence/browser/local-end-to-end/04-archived.png)、[统计截图](evidence/browser/local-end-to-end/05-statistics.png)和 [浏览器实测记录](evidence/browser/local-web-verification.txt)记录实操结果。
+- [OpenAPI 导出](api-doc/openapi.json)与 [Knife4j 实测截图](evidence/browser/06-knife4j-local.png)用于接口说明。
